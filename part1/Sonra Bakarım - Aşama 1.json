@@ -1,0 +1,824 @@
+{
+  "name": "Sonra Bakarım - Aşama 1",
+  "nodes": [
+    {
+      "id": "f1218fae-1f7b-48be-a030-c2ed54390fa2",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        672
+      ],
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "webhookId": "1c16f35c-502e-4706-b4b5-f396be87b219"
+    },
+    {
+      "id": "27b7b8a9-5793-4057-acb6-ae3fe85de49c",
+      "name": "Mesajı Hazırla",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        672
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4f5ab0e8-4e03-4397-87d0-c249c3dffcfd",
+              "name": "mesaj",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            },
+            {
+              "id": "7821aced-8125-46fa-a78a-2174316bc68f",
+              "name": "chat_id",
+              "value": "={{ $json.message.chat.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2e1c535a-71db-4184-97a8-5b88424ecad1",
+      "name": "Link var mı?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        672
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.mesaj }}",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              },
+              "rightValue": "http"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5f5c1ce7-f30c-4423-acb4-a8a4d2032a77",
+      "name": "Sayfayı Çek",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        512
+      ],
+      "parameters": {
+        "url": "={{ $('Telegram Trigger').item.json.message.link_preview_options.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "32dda260-b8c9-42f3-aa61-e323541c74d1",
+      "name": "Başlığı Al",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.3,
+      "position": [
+        944,
+        512
+      ],
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "cssSelector": "title",
+              "key": "baslik"
+            }
+          ]
+        },
+        "options": {
+          "trimValues": true,
+          "cleanUpText": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "43bb5773-6839-4df7-adf8-608f36817f3d",
+      "name": "Etiket Kuralları",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1200,
+        336
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "Video",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Mesajı Hazırla').item.json.mesaj }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "rightValue": "youtu"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "Kod",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Mesajı Hazırla').item.json.mesaj }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "rightValue": "github"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "Instagram",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Mesajı Hazırla').item.json.mesaj }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "rightValue": "instagram"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "Etkinlik",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Mesajı Hazırla').item.json.mesaj }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "rightValue": "lu.ma"
+                  },
+                  {
+                    "leftValue": "={{ $('Mesajı Hazırla').item.json.mesaj }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "rightValue": "eventbrite"
+                  },
+                  {
+                    "leftValue": "={{ $('Mesajı Hazırla').item.json.mesaj }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "rightValue": "meetup"
+                  },
+                  {
+                    "leftValue": "={{ $json.baslik }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "rightValue": "etkinlik"
+                  },
+                  {
+                    "leftValue": "={{ $json.baslik }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "rightValue": "workshop"
+                  },
+                  {
+                    "leftValue": "={{ $json.baslik }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "rightValue": "webinar"
+                  }
+                ],
+                "combinator": "or"
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Makale",
+          "ignoreCase": true
+        }
+      }
+    },
+    {
+      "id": "e769f6bd-74f3-4883-8777-dd87f4ca6e33",
+      "name": "Etiket: Video",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1424,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1ad78038-89c6-4c5f-a9f9-d622aa5b9711",
+              "name": "etiket",
+              "value": "Video",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "56ba6683-41cb-4205-82fd-ac7dfc0fc006",
+      "name": "Etiket: Kod",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1424,
+        192
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ca1eb7a5-2b0c-44cd-97bb-174592706b46",
+              "name": "etiket",
+              "value": "Kod",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d68f8fd4-5ba2-424b-85dd-92f1fb444cd0",
+      "name": "Etiket: Instagram",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1424,
+        384
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9be77514-8c5b-4551-9acd-6518144c0ad6",
+              "name": "etiket",
+              "value": "Instagram",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f4303686-1ed4-4eea-b19f-b5fca0753dae",
+      "name": "Etiket: Etkinlik",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1424,
+        576
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "959c82ac-b956-4993-974a-f475694f939b",
+              "name": "etiket",
+              "value": "Etkinlik",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e1c9dd96-1720-4011-9499-87578b764741",
+      "name": "Etiket: Makale",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1424,
+        768
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cecb7a45-1e76-4f9e-a85d-3a323a8047bc",
+              "name": "etiket",
+              "value": "Makale",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9c241309-ec3f-48aa-a055-54f50614b7dc",
+      "name": "Linki Kaydet",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1648,
+        384
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "sonra_bakarim"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "tarih": "={{ $now }}",
+            "tur": "link",
+            "url": "={{ $('Telegram Trigger').item.json.message.link_preview_options.url }}",
+            "baslik": "={{ $json.baslik }}",
+            "metin": "={{ $('Mesajı Hazırla').item.json.mesaj }}",
+            "etiket": "={{ $json.etiket }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tarih",
+              "displayName": "tarih",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tur",
+              "displayName": "tur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "baslik",
+              "displayName": "baslik",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "metin",
+              "displayName": "metin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "etiket",
+              "displayName": "etiket",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ozet",
+              "displayName": "ozet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8539a331-4970-414a-b8a0-59d9434cdd2a",
+      "name": "Notu Kaydet",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1648,
+        944
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "sonra_bakarim"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "tarih": "={{ $now }}",
+            "tur": "not",
+            "metin": "={{ $json.mesaj }}",
+            "etiket": "Not"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tarih",
+              "displayName": "tarih",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tur",
+              "displayName": "tur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "baslik",
+              "displayName": "baslik",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "metin",
+              "displayName": "metin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "etiket",
+              "displayName": "etiket",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ozet",
+              "displayName": "ozet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3f76b159-c191-4cd3-be6a-732c62b2ca41",
+      "name": "Telegram'a Cevap",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1872,
+        672
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Mesajı Hazırla').item.json.chat_id }}",
+        "text": "=Kaydedildi ✅ Etiket: {{ $json.etiket }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "webhookId": "317d9570-7d91-45da-bf66-7ad0ea8f77a0"
+    },
+    {
+      "id": "93b6cb84-d56e-4cff-9934-7f51a4cbe05d",
+      "name": "Aşama 1 Notu",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        192,
+        512
+      ],
+      "parameters": {
+        "content": "## Aşama 1: Kural tabanlı workflow\nYapay zekâ yok. Her adımı biz belirliyoruz.\nLinkler kurallarla etiketlenir, düz mesajlar not olarak kaydedilir.",
+        "color": 4,
+        "width": 384,
+        "height": 288
+      }
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Mesajı Hazırla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mesajı Hazırla": {
+      "main": [
+        [
+          {
+            "node": "Link var mı?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link var mı?": {
+      "main": [
+        [
+          {
+            "node": "Sayfayı Çek",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notu Kaydet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sayfayı Çek": {
+      "main": [
+        [
+          {
+            "node": "Başlığı Al",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Başlığı Al": {
+      "main": [
+        [
+          {
+            "node": "Etiket Kuralları",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Etiket Kuralları": {
+      "main": [
+        [
+          {
+            "node": "Etiket: Video",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Etiket: Kod",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Etiket: Instagram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Etiket: Etkinlik",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Etiket: Makale",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Linki Kaydet": {
+      "main": [
+        [
+          {
+            "node": "Telegram'a Cevap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notu Kaydet": {
+      "main": [
+        [
+          {
+            "node": "Telegram'a Cevap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Etiket: Video": {
+      "main": [
+        [
+          {
+            "node": "Linki Kaydet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Etiket: Kod": {
+      "main": [
+        [
+          {
+            "node": "Linki Kaydet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Etiket: Instagram": {
+      "main": [
+        [
+          {
+            "node": "Linki Kaydet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Etiket: Etkinlik": {
+      "main": [
+        [
+          {
+            "node": "Linki Kaydet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Etiket: Makale": {
+      "main": [
+        [
+          {
+            "node": "Linki Kaydet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -1,0 +1,485 @@
+{
+  "name": "Sonra Bakarım - Aşama 2",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "9347e361-beb0-4ef3-85ba-9cde590828a6",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -80,
+        80
+      ],
+      "webhookId": "b18760c5-ee7c-4548-9145-f03ce42d3b16",
+      "credentials": {
+        "telegramApi": {
+          "id": "2uwCLwhilMXRH3PS",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "mesaj",
+              "name": "mesaj",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            },
+            {
+              "id": "chat_id",
+              "name": "chat_id",
+              "value": "={{ $json.message.chat.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "19914f74-508b-45ac-a533-b3591533b9af",
+      "name": "Mesajı Hazırla",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        144,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.mesaj }}",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              },
+              "rightValue": "http",
+              "id": "02b74fd2-12bf-49bf-a7e8-d75f39a4c3ee"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e4f080d6-7440-4de3-90f1-62828966c638",
+      "name": "Link var mı?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        336,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Telegram Trigger').item.json.message.link_preview_options.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "id": "337146fa-ef7f-426e-ae46-670c877dd51b",
+      "name": "Sayfayı Çek",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        560,
+        -112
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "baslik",
+              "cssSelector": "title"
+            },
+            {
+              "key": "aciklama",
+              "cssSelector": "meta[name=\"description\"]",
+              "returnValue": "attribute",
+              "attribute": "content"
+            }
+          ]
+        },
+        "options": {
+          "trimValues": true,
+          "cleanUpText": true
+        }
+      },
+      "id": "dfcdcb41-c656-4371-83c6-ac31a0fce742",
+      "name": "Sayfa Bilgisini Al",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.3,
+      "position": [
+        784,
+        -112
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "text": "=Mesaj: {{ $('Mesajı Hazırla').item.json.mesaj }}\nSayfa başlığı: {{ $json.baslik }}\nSayfa açıklaması: {{ $json.aciklama }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "tur",
+              "description": "Mesajda bir link varsa 'link', yoksa 'not' yaz.",
+              "required": true
+            },
+            {
+              "name": "etiket",
+              "description": "Şu listeden tam olarak birini seç: Video, Kod, Tarif, Etkinlik, Kariyer, Teknik, Kitap, Haber, Diğer. Karar verirken hem kullanıcının notuna hem sayfa bilgisine bak.",
+              "required": true
+            },
+            {
+              "name": "baslik",
+              "description": "Kayıt için kısa bir Türkçe başlık. Sayfa başlığı varsa sadeleştir. Sadece not varsa notu 3-6 kelimelik bir başlığa çevir.",
+              "required": true
+            },
+            {
+              "name": "ozet",
+              "description": "İçeriğin ne olduğunu anlatan en fazla 2 cümlelik Türkçe açıklama. Yeterli bilgi yoksa uydurma, boş bırak."
+            },
+            {
+              "name": "not",
+              "description": "Kullanıcının mesajında linkin dışında yazdığı not. Link yoksa mesajın tamamı. Not yoksa boş bırak."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ed764958-222a-417f-97eb-42f770f83878",
+      "name": "AI: Bilgi Çıkar",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        1104,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "temperature": 0.5
+        }
+      },
+      "id": "fa8cc869-648f-4832-b0a0-9b5b1670076d",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1184,
+        448
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "P8YNCPWM0kJGL4jj",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "sonra_bakarim"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "tarih": "={{ $now }}",
+            "tur": "={{ $json.output.tur }}",
+            "url": "={{ $('Telegram Trigger').item.json.message.link_preview_options.url }}",
+            "baslik": "={{ $json.output.baslik }}",
+            "metin": "={{ $json.output.not }}",
+            "etiket": "={{ $json.output.etiket }}",
+            "ozet": "={{ $json.output.ozet }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tarih",
+              "displayName": "tarih",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "tur",
+              "displayName": "tur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "baslik",
+              "displayName": "baslik",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "metin",
+              "displayName": "metin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "etiket",
+              "displayName": "etiket",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ozet",
+              "displayName": "ozet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "fe25ebb2-18c5-48af-8636-b67f133a08fc",
+      "name": "Tabloya Kaydet",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1616,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Mesajı Hazırla').item.json.chat_id }}",
+        "text": "=Kaydedildi ✅\n🏷️ {{ $json.etiket }}\n📌 {{ $json.baslik }}\n📝 {{ $json.ozet }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "39c61694-21ab-474e-9e53-0a1cf8ec6051",
+      "name": "Telegram'a Cevap",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1824,
+        96
+      ],
+      "webhookId": "90ada2b6-5690-4b28-bbf3-dc57435440b4",
+      "credentials": {
+        "telegramApi": {
+          "id": "2uwCLwhilMXRH3PS",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Aşama 2: Workflow + 1 AI adımı\nAdımları hâlâ biz belirliyoruz.\nAI sadece tek bir iş yapıyor: mesajı ve sayfayı okuyup etiket, başlık, özet ve notu çıkarıyor.\nAşama 1'deki Switch ve 5 etiket node'u yerine tek node.",
+        "height": 224,
+        "width": 432,
+        "color": 5
+      },
+      "id": "ac36ecbb-798c-4822-9b28-9e2de07e3c39",
+      "name": "Sticky Note 3707911f",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        -160
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Mesajı Hazırla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mesajı Hazırla": {
+      "main": [
+        [
+          {
+            "node": "Link var mı?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link var mı?": {
+      "main": [
+        [
+          {
+            "node": "Sayfayı Çek",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI: Bilgi Çıkar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sayfayı Çek": {
+      "main": [
+        [
+          {
+            "node": "Sayfa Bilgisini Al",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sayfa Bilgisini Al": {
+      "main": [
+        [
+          {
+            "node": "AI: Bilgi Çıkar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI: Bilgi Çıkar": {
+      "main": [
+        [
+          {
+            "node": "Tabloya Kaydet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI: Bilgi Çıkar",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tabloya Kaydet": {
+      "main": [
+        [
+          {
+            "node": "Telegram'a Cevap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "0069fff0-31bd-4933-9ef6-a73357312a8b",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "398f6d920aac6b76716d2095ae77837559644d13c1d5c2dd8d7868a39767c605"
+  },
+  "nodeGroups": [
+    {
+      "id": "055666fc-9098-4c70-9a47-8a413e9423ea",
+      "name": "Linki oku",
+      "nodeIds": [
+        "337146fa-ef7f-426e-ae46-670c877dd51b",
+        "dfcdcb41-c656-4371-83c6-ac31a0fce742"
+      ],
+      "description": "Linkteki sayfayı indirir, başlığını ve kısa açıklamasını çıkarır"
+    },
+    {
+      "id": "feb4018c-d4d0-41ab-9c34-fc25840d7b1c",
+      "name": "Yapay zekâ",
+      "nodeIds": [
+        "ed764958-222a-417f-97eb-42f770f83878",
+        "fa8cc869-648f-4832-b0a0-9b5b1670076d"
+      ],
+      "description": "Groq modeli mesajı ve sayfa bilgisini okuyup etiket, başlık, özet ve not çıkarır"
+    }
+  ],
+  "id": "ljU73SV0jrBgjqSI",
+  "tags": []
+}
