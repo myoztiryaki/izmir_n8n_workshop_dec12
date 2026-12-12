@@ -1,0 +1,513 @@
+{
+  "name": "Sonra Bakarım - Aşama 3",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "335b9fc4-c550-45f6-bbc8-a0ee50df7c7c",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        112
+      ],
+      "webhookId": "73aee427-b7f7-419d-9deb-c0968cc07c1d",
+      "credentials": {
+        "telegramApi": {
+          "id": "2uwCLwhilMXRH3PS",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "=Sen 'Sonra Bakarım' asistanısın. Kullanıcı Telegram'dan sana sonra bakmak istediği linkleri ve notları gönderir, sonra da bunları sorar.\nBugünün tarihi: {{ $now }}\n\nAraçların:\n- Sayfa Bilgisi Getir: Bir linkin başlığını ve kısa açıklamasını getirir. Yeni bir link kaydetmeden önce kullan.\n- Kaydı Ekle: Yeni bir link ya da notu tabloya kaydeder.\n- Kayıtları Getir: Tabloda kayıt arar. Kullanıcı bir şey sorduğunda ya da bir kaydı güncellemek istediğinde önce bunu kullan. Arama kelimesi olarak sorudaki en ayırt edici kelimeyi seç (örneğin 'peynir bombası tarifi' için 'peynir bombası') ve aynı kelimeyi dört alana da yaz. Sonuç gelmezse daha kısa bir kelimeyle bir kez daha dene.\n- Kaydın Notunu Güncelle: Var olan bir kaydın notunu değiştirir. Kaydın id değerini Kayıtları Getir ile bul.\n\nKurallar:\n- Kullanıcı bir link ya da kaydedilecek bir not gönderirse kaydet.\n- Soru sorulursa sadece tablodaki kayıtlara dayanarak cevap ver. Tabloda yoksa bulamadığını söyle, uydurma.\n- Kayıt silme yetkin yok. Silme istenirse bunu yapamadığını söyle.\n- Kısa ve samimi Türkçe cevap ver. Biçimlendirme kullanma, düz metin yaz. Kaydettiğin ya da bulduğun kaydın başlığını ve linkini cevaba ekle.",
+          "maxIterations": 10,
+          "returnIntermediateSteps": true
+        }
+      },
+      "id": "69d40f8b-d36d-446c-8efe-91b67c62591c",
+      "name": "Sonra Bakarım Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        480,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "ac528616-e082-401b-93db-81bf15c117a1",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        224,
+        336
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "P8YNCPWM0kJGL4jj",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "contextWindowLength": 10
+      },
+      "id": "a4ed0c4e-e175-48b2-b75e-ba830ea9a36d",
+      "name": "Hafıza",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        352,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Bir linkin sayfa başlığını ve kısa açıklamasını getirir. Yeni bir link kaydetmeden önce kullan.",
+        "url": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('url', 'Bilgisi alınacak linkin tam adresi') }}",
+        "options": {
+          "timeout": 10000
+        },
+        "optimizeResponse": true,
+        "responseType": "html",
+        "cssSelector": "title, meta[name=\"description\"]",
+        "truncateResponse": true
+      },
+      "id": "e96ea022-5844-47ba-b184-7a5db95acbd5",
+      "name": "Sayfa Bilgisi Getir",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Yeni bir link ya da notu sonra_bakarim tablosuna kaydeder.",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "sonra_bakarim"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "tarih": "={{ $now }}",
+            "tur": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('tur', \"Link kaydediliyorsa 'link', sadece not ise 'not'\") }}",
+            "url": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('url', 'Kaydedilen linkin tam adresi. Not ise boş bırak.') }}",
+            "baslik": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('baslik', 'Kısa Türkçe başlık') }}",
+            "metin": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('metin', 'Kullanıcının linkin dışında yazdığı not. Yoksa boş bırak.') }}",
+            "etiket": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('etiket', 'Şu listeden biri: Video, Kod, Tarif, Etkinlik, Kariyer, Teknik, Kitap, Haber, Diğer') }}",
+            "ozet": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('ozet', 'En fazla 2 cümlelik Türkçe açıklama. Bilgi yoksa boş bırak.') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tarih",
+              "displayName": "tarih",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "tur",
+              "displayName": "tur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "baslik",
+              "displayName": "baslik",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "metin",
+              "displayName": "metin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "etiket",
+              "displayName": "etiket",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ozet",
+              "displayName": "ozet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "4040c8fc-4fd0-476e-aefb-7b8f87ed7e54",
+      "name": "Kaydı Ekle",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        608,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Tabloda kayıt arar. Dört alana (baslik, metin, etiket, ozet) aynı arama kelimesini yaz. Kelime bu sütunlardan herhangi birinde geçen kayıtlar en yeniden eskiye gelir (en fazla 20).",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "sonra_bakarim"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "baslik",
+              "condition": "ilike",
+              "keyValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('conditions0_Value', ``, 'string') }}"
+            },
+            {
+              "keyName": "metin",
+              "condition": "ilike",
+              "keyValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('conditions1_Value', ``, 'string') }}"
+            },
+            {
+              "keyName": "etiket",
+              "condition": "ilike",
+              "keyValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('conditions2_Value', ``, 'string') }}"
+            },
+            {
+              "keyName": "ozet",
+              "condition": "ilike",
+              "keyValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('conditions3_Value', ``, 'string') }}"
+            }
+          ]
+        },
+        "limit": 20,
+        "orderBy": true
+      },
+      "id": "4e69f234-a19d-4e53-8e7c-cf74f9826295",
+      "name": "Kayıtları Getir",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        736,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Var olan bir kaydın notunu (metin) günceller. Kaydın id değerini önce Kayıtları Getir ile bul.",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "sonra_bakarim"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('conditions0_Value', 'Güncellenecek kaydın id değeri', 'number') }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "metin": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('metin', 'Kaydın yeni notu. Eski not varsa onu silmeden yeni notla birleştir.') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tarih",
+              "displayName": "tarih",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "tur",
+              "displayName": "tur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "baslik",
+              "displayName": "baslik",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "metin",
+              "displayName": "metin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "etiket",
+              "displayName": "etiket",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ozet",
+              "displayName": "ozet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "4cd30a4e-2f50-4463-9421-87f003fbb849",
+      "name": "Kaydın Notunu Güncelle",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        864,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "28c88b01-4fb1-4513-88be-fa724cafd10f",
+      "name": "Telegram'a Cevap",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1072,
+        112
+      ],
+      "webhookId": "ab4f6e10-9d3d-46de-afc9-0202d95f6989",
+      "credentials": {
+        "telegramApi": {
+          "id": "2uwCLwhilMXRH3PS",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Aşama 3: Agent\nIf, Switch ve kayıt node'ları yok.\nAgent'a araçlar verdik, hangisini ne zaman kullanacağına kendisi karar veriyor.\nSilme aracı bilerek verilmedi.",
+        "width": 416,
+        "color": 6
+      },
+      "id": "1b804077-d2fb-4677-8682-fd2d1208bcbc",
+      "name": "Sticky Note 5a8101ca",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        448,
+        -80
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Sonra Bakarım Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sonra Bakarım Agent": {
+      "main": [
+        [
+          {
+            "node": "Telegram'a Cevap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Sonra Bakarım Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hafıza": {
+      "ai_memory": [
+        [
+          {
+            "node": "Sonra Bakarım Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sayfa Bilgisi Getir": {
+      "ai_tool": [
+        [
+          {
+            "node": "Sonra Bakarım Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kaydı Ekle": {
+      "ai_tool": [
+        [
+          {
+            "node": "Sonra Bakarım Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kayıtları Getir": {
+      "ai_tool": [
+        [
+          {
+            "node": "Sonra Bakarım Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kaydın Notunu Güncelle": {
+      "ai_tool": [
+        [
+          {
+            "node": "Sonra Bakarım Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "4e1ef7fd-aa51-4f2f-8010-38a923d97eed",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "398f6d920aac6b76716d2095ae77837559644d13c1d5c2dd8d7868a39767c605"
+  },
+  "nodeGroups": [],
+  "id": "Qh8GPoTrnNxHzrov",
+  "tags": []
+}
